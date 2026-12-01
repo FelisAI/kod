@@ -719,7 +719,13 @@ impl SessionHost {
                             // a result that says nothing leaves the verdict we had.
                             if let Some(read) = parse_account_limits(&result, now) {
                                 let was = a.limit.as_ref().is_some_and(|u| u.hit);
-                                a.limit = Some(read.to_usage_limit(read.is_blocked(was), local_off));
+                                let mut limit = read.to_usage_limit(read.is_blocked(was), local_off);
+                                if let Some(previous) = a.limit.as_ref().filter(|u| u.hit) {
+                                    if limit.hit && read.usage_allowed.is_none() {
+                                        limit.confirmed_ms = previous.confirmed_ms;
+                                    }
+                                }
+                                a.limit = Some(limit);
                             }
                         }
                         Err(ReadError::Unsupported(why)) => {
@@ -1267,6 +1273,38 @@ mod tests {
 
         session.terminate();
         let _ = std::fs::remove_dir_all(&acct);
+    }
+
+    #[test]
+    fn codex_auto_continue_waits_for_account_recovery_after_the_reset_time() {
+        use crate::session::AcDecision;
+
+        let host = SessionHost::new();
+        let id = host.spawn("proj", CliKind::Codex, SpawnSpec::program("cat", std::env::temp_dir())).unwrap();
+        let session = host.get(id).unwrap();
+        let now = crate::events::now_ms();
+        let mut account = crate::codex_account::AccountLimits {
+            observed_ms: now - 5000,
+            usage_allowed: Some(false),
+            reached: None,
+            windows: vec![crate::codex_account::LimitWindow {
+                used_percent: 100.0,
+                window_mins: Some(300),
+                resets_at: Some((now / 1000) as i64 - 1),
+            }],
+        };
+        session.set_usage_limit(Some(account.to_usage_limit(true, 0)));
+        assert!(matches!(session.auto_continue_step(true, true), AcDecision::Arm { .. }));
+        assert_eq!(session.auto_continue_step(true, true), AcDecision::Skip);
+
+        assert!(wait_until(|| crate::events::now_ms() > now + 10, 500));
+        account.observed_ms = crate::events::now_ms();
+        account.usage_allowed = Some(true);
+        account.windows[0].used_percent = 0.0;
+        session.set_usage_limit(Some(account.to_usage_limit(false, 0)));
+        assert_eq!(session.auto_continue_step(true, true), AcDecision::Fire);
+        assert_eq!(session.auto_continue_step(true, true), AcDecision::Skip);
+        session.terminate();
     }
 
     fn tmp_account(tag: &str) -> std::path::PathBuf {

@@ -753,9 +753,9 @@ impl Orchestrator {
 
         settings_body().child(settings_section(
             "Auto-continue on limit reset",
-            "When a session is blocked on a usage limit, resume it the moment its window \
-             resets — even with the app closed. It waits for the reset time the CLI \
-             reported, and only types when the session is quiet and you have nothing \
+            "Resume a session after its usage limit resets, even with the app closed. \
+             Kod uses the reported reset time and waits for Codex account recovery when \
+             a live verdict is available. It only types when the session is quiet and you have nothing \
              half-written in it; if you answer the session yourself first, it backs off. \
              Gives up after six hours. Needs the background daemon, which is the default. \
              Off to start.",

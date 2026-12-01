@@ -401,8 +401,12 @@ pub const AC_RESUME_TEXT: &str = "continue";
 /// that does. Read only that footer, never an old message in scrollback, and
 /// never substitute this command for a paused or budget-limited Goal.
 fn ac_resume_text(kind: CliKind, footer: &str) -> &'static str {
+    const USAGE_LIMITED_GOAL: &str = "Goal hit usage limits (/goal resume)";
     if kind == CliKind::Codex
-        && footer.lines().any(|line| line.trim_end().ends_with("Goal hit usage limits (/goal resume)"))
+        && footer.lines().any(|line| {
+            line.trim_end().split_once(USAGE_LIMITED_GOAL)
+                .is_some_and(|(_, suffix)| suffix.is_empty() || suffix.starts_with(" · "))
+        })
     {
         "/goal resume"
     } else {
@@ -596,7 +600,7 @@ fn ac_apply(
             // instead would both discard it and ask for something vaguer.
             let draft = g.input_buffer.trim().to_string();
             let fire = if draft.is_empty() {
-                AcFire::Send(ac_resume_text(kind, &g.emu.bottom_plain(3)))
+                AcFire::Send(ac_resume_text(kind, &g.emu.footer_plain(3)))
             } else {
                 AcFire::SubmitDraft(draft)
             };
@@ -1035,6 +1039,10 @@ impl HostedSession {
         // mind, not a stale reading from before the block.
         let lifted = ul.is_some_and(|u| !u.hit && u.confirmed_ms > g.ac_armed_at_ms);
         let reset_at = ul.and_then(|u| u.reset_at_unix);
+        // The reset time is an estimate. When Codex has a live account
+        // verdict, wait for it to allow usage before spending our one attempt.
+        let fire_on_reset =
+            fire_on_reset && !ul.is_some_and(|u| u.hit && u.has_fresh_confirmation(now));
         // A session AWAITING a decision (claude hook card / codex approval) must
         // NEVER be fired into even when grid_has_dialog can't corroborate it — fold
         // AwaitingDecision into `busy` so the FIRE gate blocks on it too. `g.busy`
@@ -2311,9 +2319,10 @@ mod tests {
         let mut g = test_inner();
         g.emu = Emulator::new(10, 140);
         g.emu.advance(concat!(
-            "\x1b[9;1H  GPT-6.1-Sol xhigh · ~/project · Example project",
-            "                  Goal hit usage limits (/goal resume)",
-            "\x1b[10;1H  ? for shortcuts"
+            "\x1b[4;1H  GPT-6.1-Sol xhigh · ~/project · Example project",
+            "\x1b[5;1H  ← for agents · ? for shortcuts     ",
+            "Goal hit usage limits (/goal resume) · ⚠ 1 warning · f2 to view",
+            "\x1b[2;3H"
         ).as_bytes());
         g.ac_armed = true;
         g.ac_reset_at = Some(R);
@@ -2350,7 +2359,7 @@ mod tests {
         g.emu = Emulator::new(10, 100);
         g.emu.advance(format!("{limited}\x1b[9;1H  Pursuing goal (6h 18m)").as_bytes());
         assert_eq!(
-            ac_resume_text(CliKind::Codex, &g.emu.bottom_plain(3)),
+            ac_resume_text(CliKind::Codex, &g.emu.footer_plain(3)),
             AC_RESUME_TEXT,
             "an older line in the session is not its current Goal status"
         );

@@ -199,6 +199,11 @@ impl Orchestrator {
         spec.rows = STAGE_ROWS;
         spec.cols = TERM_COLS;
         spec.effort = self.claude_effort.clone();
+        // Keep Codex output in Kod's scrollback. Its fullscreen view otherwise
+        // captures the wheel and discards terminal history.
+        if spec.program == CliKind::Codex.label() {
+            spec.args.extend(["-c".into(), r#"tui.alternate_screen="never""#.into()]);
+        }
         // Carry THIS process's PATH — the login shell's, see login_env — on
         // every spawn. A daemon an older Kod forked from the Dock still has
         // launchd's PATH, and it outlives the upgrade while any session (a

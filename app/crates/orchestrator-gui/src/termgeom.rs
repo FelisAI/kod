@@ -119,15 +119,35 @@ pub(crate) fn scroll_terminal(
     cx: &mut Context<Orchestrator>,
 ) {
     if let Some(id) = this.active_session_id() {
-        let lines = match ev.delta {
-            ScrollDelta::Lines(p) => p.y,
-            ScrollDelta::Pixels(p) => f32::from(p.y) / LINE_PX,
-        };
-        let n = lines.round() as i32;
+        let n = terminal_scroll_rows(&mut this.term_scroll_pixels, id, ev.delta, ev.touch_phase);
         if n != 0 {
             this.host.scroll(id, n);
             this.clear_term_selection(); // selection is viewport-relative — drop on scroll
             cx.notify();
+        }
+    }
+}
+
+fn terminal_scroll_rows(
+    pending_pixels: &mut Option<(SessionId, f32)>,
+    id: SessionId,
+    delta: ScrollDelta,
+    phase: TouchPhase,
+) -> i32 {
+    match delta {
+        ScrollDelta::Lines(p) => {
+            *pending_pixels = None;
+            p.y.round() as i32
+        }
+        ScrollDelta::Pixels(p) => {
+            if matches!(phase, TouchPhase::Started) {
+                *pending_pixels = None;
+            }
+            let previous = pending_pixels.filter(|(session, _)| *session == id);
+            let pixels = previous.map_or(0.0, |(_, pixels)| pixels) + f32::from(p.y);
+            let rows = (pixels / LINE_PX).trunc() as i32;
+            *pending_pixels = Some((id, pixels - rows as f32 * LINE_PX));
+            rows
         }
     }
 }
@@ -137,6 +157,30 @@ mod reflow_tests {
     // NOTE: no `use super::*` — gpui is glob-imported at the top of this file.
     use super::{pty_rows, DECISION_BANNER_PX, LINE_PX, STAGE_CHROME_PX};
     use crate::empty_project;
+
+    #[test]
+    fn trackpad_scroll_accumulates_small_deltas_in_the_same_terminal() {
+        use super::{terminal_scroll_rows, ScrollDelta, SessionId, TouchPhase};
+        use gpui::{point, px};
+
+        let mut pending = None;
+        let mut scroll = |id, y, phase| {
+            terminal_scroll_rows(
+                &mut pending,
+                SessionId(id),
+                ScrollDelta::Pixels(point(px(0.0), px(y))),
+                phase,
+            )
+        };
+        assert_eq!(scroll(1, 6.0, TouchPhase::Started), 0);
+        assert_eq!(scroll(1, 6.0, TouchPhase::Moved), 0);
+        assert_eq!(scroll(1, 6.0, TouchPhase::Moved), 1);
+        assert_eq!(scroll(1, 14.0, TouchPhase::Moved), 1);
+        assert_eq!(scroll(1, -15.0, TouchPhase::Moved), 0);
+        assert_eq!(scroll(2, -3.0, TouchPhase::Moved), 0);
+        assert_eq!(scroll(2, -14.0, TouchPhase::Moved), -1);
+        assert_eq!(scroll(2, -15.0, TouchPhase::Started), 0);
+    }
 
     // Regression (review HIGH): a fresh OSS user has an EMPTY portfolio
     // (seed_projects() == []), so project() must fall back to this sentinel rather

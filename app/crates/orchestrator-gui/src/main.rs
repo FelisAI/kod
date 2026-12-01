@@ -550,6 +550,8 @@ struct Orchestrator {
     drag_moved: bool,
     /// live scrollbar thumb-drag (#9 3b step 5); cleared on mouse-up.
     scrollbar_drag: Option<ScrollDragAnchor>,
+    /// Unconsumed trackpad movement, scoped to the terminal receiving it.
+    term_scroll_pixels: Option<(SessionId, f32)>,
     /// Sidebar rail width in px (#52). User-resizable via the right-edge gutter
     /// and persisted as the `sidebar_w` setting. This is also the ONLY source of
     /// the rail's width for the PTY column computation — `apply_pty_geometry`

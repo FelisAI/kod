@@ -290,17 +290,18 @@ impl Emulator {
         out
     }
 
-    /// The bottom `n` rows as plain text, anchored to the GRID BOTTOM (not the
-    /// cursor) and immune to scroll position — for a persistent FOOTER that
-    /// claude paints BELOW the composer/cursor (the usage-limit banner), which
-    /// `tail_plain` (cursor-anchored) would miss (docs/019).
-    pub fn bottom_plain(&self, n: usize) -> String {
+    /// The footer of the live screen. Inline TUIs can draw it above blank rows
+    /// and below the cursor. The scan stops at the top of the live screen.
+    pub(crate) fn footer_plain(&self, n: usize) -> String {
         let grid = self.term.grid();
-        let bottom = grid.bottommost_line().0;
-        let top = grid.topmost_line().0;
-        let first = (bottom - (n as i32 - 1)).max(top);
+        let last = (0..self.rows as i32).rfind(|&i| {
+            let row = &grid[Line(i)];
+            (0..self.cols).any(|col| !row[Column(col)].c.is_whitespace())
+        });
+        let Some(last) = last else { return String::new(); };
+        let first = (last + 1 - n as i32).max(0);
         let mut out = String::new();
-        for i in first..=bottom {
+        for i in first..=last {
             let row = &grid[Line(i)];
             for run in merge_row(row, self.cols) {
                 out.push_str(&run.text);

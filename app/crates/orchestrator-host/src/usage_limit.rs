@@ -46,10 +46,8 @@ pub struct UsageLimit {
     /// wall-clock ms the banner was FIRST observed — the GUI ticks the age
     /// locally (timestamps over prose, design critique #4).
     pub since_ms: u64,
-    /// wall-clock ms a LIVE source last confirmed this limit — codex's account
-    /// read ([`crate::codex_account`]), which re-asks the backend and retracts a
-    /// limit that has ended. 0 = a transcript source, which never retracts one;
-    /// only those need the clock rules in [`Self::is_expired`].
+    /// Wall-clock ms of the last explicit account verdict from Codex. Zero
+    /// means the limit came from telemetry without an account verdict.
     #[serde(default)]
     pub confirmed_ms: u64,
 }
@@ -129,6 +127,10 @@ impl UsageLimit {
         })
     }
 
+    pub(crate) fn has_fresh_confirmation(&self, now_ms: u64) -> bool {
+        self.confirmed_ms != 0 && now_ms.saturating_sub(self.confirmed_ms) < LIMIT_CONFIRM_FRESH_MS
+    }
+
     /// A limit whose reset instant has PASSED is dead — but neither CLI ever
     /// retracts one. Claude's refusal stays the newest record until someone sends
     /// and a real response comes back, and codex re-asserts its last `token_count`
@@ -145,7 +147,7 @@ impl UsageLimit {
         // clock says. The rules below exist because the transcript sources never
         // retract a limit; this one does. (A credit block has no reset instant, so
         // the undated 6h age-out would otherwise hide it while it still blocks.)
-        if self.confirmed_ms != 0 && now_ms.saturating_sub(self.confirmed_ms) < LIMIT_CONFIRM_FRESH_MS {
+        if self.has_fresh_confirmation(now_ms) {
             return false;
         }
         if self.since_ms == 0 {
@@ -662,7 +664,7 @@ impl crate::codex_account::AccountLimits {
             reset_tz: String::new(),
             reset_at_unix,
             since_ms: self.observed_ms,
-            confirmed_ms: self.observed_ms,
+            confirmed_ms: if self.usage_allowed.is_some() { self.observed_ms } else { 0 },
         }
     }
 }

@@ -604,6 +604,7 @@ pub(crate) fn run() {
                         drag_from_px: None,
                         drag_moved: false,
                         scrollbar_drag: None,
+                        term_scroll_pixels: None,
                         sidebar_w,
                         sidebar_drag: None,
                         win_bounds: WinBoundsWatch::new(MAIN_WIN_BOUNDS_KEY),
