@@ -1,342 +1,191 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kod — run a fleet of AI coding agents without frying your brain</title>
-<meta name="description" content="Ten claude/codex sessions across your projects, and you're tab-hopping to find which one needs you. Kod is the macOS command center that watches them all.">
-<link rel="icon" href="assets/kod-mark.png">
-<meta property="og:title" content="Kod — a command center for your AI coding agents">
-<meta property="og:description" content="Run a fleet of claude/codex sessions without tab-hopping to find which one needs you.">
-<meta property="og:image" content="assets/workspace.png">
-<meta property="og:type" content="website">
-<style>
-/* ── Kod ────────────────────────────────────────────────────────────────────
-   The palette is the APP's palette (crates/orchestrator-gui/src/theme.rs), not
-   a web palette invented for the occasion — the screenshots below are the same
-   pixels, so anything else would read as a mismatch.
-
-   ONE RULE, and it is the product's thesis: amber (--amber) appears EXACTLY
-   ONCE on this page, on the single session that needs you. Everything else,
-   including every call to action, is mint or quiet. If a future edit adds a
-   second amber thing, the page stops making its own argument.
-
-   Deliberately DARK-ONLY. Kod has no light theme; a light page wrapped around
-   five dark screenshots looks broken rather than considered.
-   ────────────────────────────────────────────────────────────────────────── */
-:root{
-  --bg:#0F1218; --panel:#141820; --card:#191D27; --card2:#1D222C;
-  --hair:#2B303B; --hair-soft:#23272F;
-  --text:#D3D8E1; --strong:#F2F5FA; --muted:#9AA3B1; --muted2:#757E8A;
-  --mint:#7EE2C0; --mint-ink:#0C140F; --green:#5BB99B;
-  --amber:#E6C07A;
-  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;
-  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
-  --maxw:1080px;
-}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{
-  margin:0; background:var(--bg); color:var(--text);
-  font-family:var(--sans); font-size:17px; line-height:1.6;
-  -webkit-font-smoothing:antialiased;
-}
-.wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px}
-a{color:var(--mint); text-decoration:none}
-a:hover{text-decoration:underline}
-a:focus-visible,button:focus-visible{outline:2px solid var(--mint); outline-offset:3px; border-radius:4px}
-
-/* ── masthead ── */
-header{padding:28px 0 0}
-.brand{display:flex; align-items:center; gap:11px; font-weight:600; color:var(--strong); letter-spacing:-.01em}
-.brand img{width:26px; height:26px; display:block}
-.brand span{font-size:17px}
-.nav{margin-left:auto; display:flex; gap:22px; font-size:14.5px}
-.nav a{color:var(--muted)}
-.nav a:hover{color:var(--strong); text-decoration:none}
-.masthead{display:flex; align-items:center}
-
-/* ── hero ── */
-/* ONE column. The right-hand slot used to hold a hand-drawn mock of four
-     sessions, which asked a first-time reader to decode an illustration before
-     they knew what the product was — it showed the shape of a UI without saying
-     what the UI does. The real Standup screenshot, immediately below, does that
-     job and is true. */
-  .hero{padding:76px 0 26px}
-h1{
-  font-size:clamp(34px,4.6vw,52px); line-height:1.08; letter-spacing:-.028em;
-  color:var(--strong); margin:0 0 20px; font-weight:680; text-wrap:balance;
-}
-.lede{font-size:18.5px; color:var(--muted); margin:0 0 30px; max-width:34em}
-.lede strong{color:var(--text); font-weight:600}
-.cta{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
-.btn{
-  display:inline-block; padding:11px 20px; border-radius:9px; font-size:15px;
-  font-weight:600; border:1px solid transparent; transition:opacity .15s ease;
-}
-.btn-primary{background:var(--mint); color:var(--mint-ink)}
-.btn-primary:hover{opacity:.88; text-decoration:none}
-.btn-ghost{border-color:var(--hair); color:var(--text)}
-.btn-ghost:hover{border-color:var(--muted2); text-decoration:none}
-.req{font-size:13.5px; color:var(--muted2); margin-top:14px; display:flex; align-items:center; gap:9px; flex-wrap:wrap}
-.tag{
-  border:1px solid var(--hair); color:var(--muted); border-radius:20px;
-  padding:2px 9px; font-size:11.5px; font-family:var(--mono); letter-spacing:.04em;
-}
-/* Muted on purpose. An alpha notice has to be READ, not shouted — and amber is
-   spent on the one session that needs you, which is the page's whole argument. */
-.soon{
-  font-family:var(--mono); font-size:11px; letter-spacing:.06em; color:var(--muted2);
-  border:1px solid var(--hair); border-radius:20px; padding:3px 9px; vertical-align:middle;
-  margin-left:8px; font-weight:400;
-}
-.alpha{font-size:14px; color:var(--muted2); margin:16px 0 0; max-width:52ch; line-height:1.55}
-
-  /* "Works with" — the CLIs Kod drives. Wordmarks set in the page's own type
-     rather than reproduced logos: Claude and Codex are other people's trademarks,
-     and an approximation drawn from memory would be both visually wrong and a
-     misuse of them. If official SVGs are ever added to assets/, swap the spans
-     for imgs and keep the row. No CDN either way — this page makes no external
-     requests at runtime. */
-  .works{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:18px 0 0}
-  .works .lead{font-size:13px; color:var(--muted2)}
-  .cli-chip{
-    display:inline-flex; align-items:center; gap:7px;
-    border:1px solid var(--hair); border-radius:8px; padding:5px 11px;
-    font-family:var(--mono); font-size:12.5px; color:var(--text); background:var(--card);
-  }
-  /* The official marks, served locally — the page still makes no external
-     requests at runtime. Both SVGs are fill:currentColor, so they take the
-     chip's own colour instead of fighting the palette. */
-  .cli-chip img{flex:none; opacity:.92}
-
-/* ── the rail: the product's whole argument, in markup ──
-   Four sessions. Three quiet. One wants you. That is the app. */
-.rail{
-  background:var(--panel); border:1px solid var(--hair); border-radius:13px;
-  padding:9px; box-shadow:0 20px 50px -22px #000;
-}
-.rail-h{
-  font-family:var(--mono); font-size:10.5px; letter-spacing:.11em;
-  color:var(--muted2); padding:7px 10px 10px; text-transform:uppercase;
-}
-.row{
-  display:flex; align-items:center; gap:11px; padding:10px 11px;
-  border-radius:9px; font-size:14px;
-}
-.row + .row{margin-top:2px}
-.dot{width:7px; height:7px; border-radius:50%; flex:none}
-.proj{font-weight:600; color:var(--text); min-width:0}
-.cli{font-family:var(--mono); font-size:12px; color:var(--muted2)}
-.state{margin-left:auto; font-family:var(--mono); font-size:12px; color:var(--muted); white-space:nowrap}
-.row.quiet .dot{background:var(--muted2)}
-.row.work .dot{background:var(--green)}
-/* THE one amber thing on this page */
-.row.needs{background:#241E12; border:1px solid #4A4636}
-.row.needs .dot{background:var(--amber); animation:pulse 2.4s ease-in-out infinite}
-.row.needs .proj{color:var(--strong)}
-.row.needs .state{color:var(--amber); font-weight:600}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.42}}
-@media (prefers-reduced-motion:reduce){.row.needs .dot{animation:none}}
-
-/* ── sections ── */
-section{padding:92px 0; border-top:1px solid var(--hair-soft)}
-h2{font-size:27px; line-height:1.2; letter-spacing:-.02em; color:var(--strong); margin:0 0 12px; font-weight:660}
-.sub{color:var(--muted); margin:0 0 34px; max-width:46ch; font-size:16.5px}
-figure{margin:0}
-figure img{
-  width:100%; height:auto; display:block; border-radius:12px;
-  border:1px solid var(--hair); box-shadow:0 24px 60px -30px #000;
-}
-figcaption{font-size:13.5px; color:var(--muted2); margin-top:12px}
-
-.grid{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:38px}
-.card{background:var(--card); border:1px solid var(--hair); border-radius:12px; padding:22px}
-.card h3{margin:0 0 8px; font-size:16px; color:var(--strong); font-weight:640}
-.card p{margin:0; font-size:14.5px; color:var(--muted); line-height:1.58}
-
-/* ── install ── */
-pre{
-  background:#0B0E13; border:1px solid var(--hair); border-radius:10px;
-  padding:16px 18px; overflow-x:auto; margin:0 0 14px;
-  font-family:var(--mono); font-size:13.5px; line-height:1.62; color:var(--text);
-}
-pre .c{color:var(--muted2)}
-.note{font-size:14px; color:var(--muted2); max-width:60ch}
-
-/* ── footer ── */
-footer{padding:44px 0 60px; border-top:1px solid var(--hair-soft); color:var(--muted2); font-size:14px}
-.foot{display:flex; gap:24px; align-items:baseline; flex-wrap:wrap}
-.foot a{color:var(--muted)}
-.kodkod{margin:0 0 16px; max-width:56ch; font-style:italic; color:var(--muted2)}
-
-@media (max-width:880px){
-  .hero{padding-top:52px}
-  .grid{grid-template-columns:1fr}
-  .nav{display:none}
-}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101318">
+  <title>Kod — the local harness for coding agents</title>
+  <meta name="description" content="Run Claude Code and Codex across projects in a native macOS workspace. Review what changed, answer prompts, and resume sessions.">
+  <link rel="canonical" href="https://kod.felisai.pro/">
+  <link rel="icon" href="assets/kod-mark.png">
+  <link rel="stylesheet" href="assets/kod.css">
+  <meta property="og:title" content="Kod — the local harness for coding agents">
+  <meta property="og:description" content="Run Claude Code and Codex across projects in one native macOS workspace.">
+  <meta property="og:image" content="https://kod.felisai.pro/assets/workspace.png">
+  <meta property="og:type" content="website">
 </head>
 <body>
-
-<div class="wrap">
-  <header><div class="masthead">
-    <a class="brand" href="/"><img src="assets/kod-mark.png" alt=""><span>Kod</span></a>
-    <nav class="nav">
-        <a href="#standup">Standup</a>
-        <a href="#what">How it helps</a>
-        <a href="#limits">Usage limits</a>
-        <a href="#install">Install</a>
-      <a href="https://github.com/FelisAI/kod">Source</a>
-    </nav>
-  </div></header>
-
-  <div class="hero">
-    <div>
-      <h1>Run a fleet of AI&nbsp;coding agents without frying your brain.</h1>
-      <p class="lede">
-        Agents made it cheap to run ten at once. Keeping track of them is the part
-        that didn't scale — and that part is <strong>you</strong>.
-      </p>
-      <div class="cta">
-        <a class="btn btn-primary" href="https://github.com/FelisAI/kod/releases/latest/download/Kod.dmg">Download for macOS</a>
-        <a class="btn btn-ghost" href="https://github.com/FelisAI/kod">View source on GitHub</a>
-      </div>
-      <p class="works">
-        <span class="lead">Drives</span>
-        <span class="cli-chip"><img src="assets/claude.svg" alt="" width="15" height="15">claude&nbsp;code</span>
-        <span class="cli-chip"><img src="assets/openai.svg" alt="" width="15" height="15">codex</span>
-        <span class="lead">— and plain shells, side by side.</span>
-      </p>
-      <p class="req">
-        <span class="tag">Early alpha</span>
-        macOS 13+ · Apple silicon &amp; Intel · signed and notarized · Apache-2.0
-      </p>
-      <p class="alpha">
-        Early, and built by one person who uses it daily. Projects can't be renamed
-        or deleted yet; map and memory are compiled out. The
-        <a href="https://github.com/FelisAI/kod/issues">issues</a> are the honest list.
-      </p>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell masthead">
+      <a class="brand" href="/" aria-label="Kod home">
+        <img src="assets/kod-mark.png" alt="" width="30" height="30">Kod
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#what">Workspace</a>
+        <a href="#limits">Automation</a>
+        <a href="#remote">iPhone</a>
+      </nav>
+      <a class="header-download" href="#install">Get Kod <span aria-hidden="true">↓</span></a>
     </div>
-</div>
+  </header>
 
-<div class="wrap">
-  <section id="standup">
-    <h2>Standup: you shouldn't have to reread every transcript</h2>
-    <p class="sub">
-      Every session writes down what it finished as it goes idle. So a morning's work
-      is a list you read — not ten terminals you reopen. What needs you sits on top.
-    </p>
-    <figure>
-      <img src="assets/standup.png" width="1348" height="974"
-             alt="Kod's Standup screen, headed 'All quiet — nothing needs you right now'. A 'What happened' group lists four projects that moved since the last check — atlas, harbor, beacon, ledger — each row carrying its one-line summaries and buttons to mark it read or open it. Below, a timeline of the day, several entries carrying the next action to take.">
-        <figcaption>Every project that moved while you were away, one line each — and what to do next about it.</figcaption>
-    </figure>
-    <p class="note" style="max-width:64ch">
-      It tracks <em>when you last looked</em>, so "what happened" means since then.
-    </p>
-  </section>
+  <main id="main">
+    <section class="hero" aria-labelledby="intro">
+      <div class="shell">
+        <div class="hero-intro">
+          <div>
+            <p class="eyebrow"><span class="prompt-mark" aria-hidden="true">›_</span> Native macOS workspace</p>
+            <h1 id="intro">The local harness<br class="hero-break"> for coding agents.</h1>
+          </div>
+          <div class="hero-actions">
+            <p class="lede">Run your agents in parallel, see what changed across projects, and jump straight into the session that needs you.</p>
+            <div class="actions">
+              <a class="button button-primary" href="https://github.com/FelisAI/kod/releases/latest/download/Kod.dmg">
+                Download for macOS <span aria-hidden="true">↓</span>
+              </a>
+              <a class="text-link" href="https://github.com/FelisAI/kod">GitHub <span aria-hidden="true">↗</span></a>
+            </div>
+            <p class="caption">macOS 13+ · Apple silicon · Signed and notarized</p>
+          </div>
+        </div>
 
-  <section id="what">
-    <h2>You shouldn't have to track what's running</h2>
-    <p class="sub">
-      Which one is working, which is stuck, which hit a limit — held for you, across
-      every project. Kod speaks up the moment something is genuinely blocked, and stays
-      quiet the rest of the time. A daemon owns the sessions, so closing the window
-      never kills the work.
-    </p>
-    <figure>
-      <img src="assets/workspace.png" width="1348" height="974"
-             alt="Kod's workspace. A rail down the left lists fifteen active projects — orchestrator, teams, ai-video, landscaping, hyatt-points, gouge and more — each with a count of its live sessions, one showing a usage-limit chip at 44 percent. The main pane holds a live claude session, mid-answer, noting it has been working for 7 minutes 53 seconds.">
-        <figcaption>Every project and every agent in one window — a glance, not a hunt.</figcaption>
-    </figure>
-    <div class="grid">
-      <div class="card">
-        <h3>Real terminals</h3>
-        <p>Full-fidelity PTYs, not a chat box — the agent's own TUI, colour and all.
-        Drop in a file or a screenshot and the agent gets something it can read.</p>
+        <fieldset class="preview" id="workspace-preview">
+          <legend class="sr-only">Preview the Kod workspace or Standup</legend>
+          <input class="preview-control sr-only" type="radio" name="kod-preview" id="preview-workspace" checked>
+          <input class="preview-control sr-only" type="radio" name="kod-preview" id="preview-standup">
+          <div class="preview-bar">
+            <div class="view-switch">
+              <label for="preview-workspace">Workspace</label>
+              <label for="preview-standup">Standup</label>
+            </div>
+            <span class="preview-label">Kod for Mac</span>
+          </div>
+          <figure class="preview-workspace">
+            <a class="preview-image" href="assets/workspace.png" aria-label="View the full Workspace screenshot">
+              <img src="assets/workspace.png" width="1348" height="974" fetchpriority="high"
+                alt="Kod running a Claude Code session. The project rail shows live sessions, working status, and account usage.">
+            </a>
+            <figcaption><span>Live terminals and project status in one view.</span><a href="assets/workspace.png">Full size <span aria-hidden="true">↗</span></a></figcaption>
+          </figure>
+          <figure class="preview-standup">
+            <a class="preview-image" href="assets/standup.png" aria-label="View the full Standup screenshot">
+              <img src="assets/standup.png" width="1348" height="974" loading="lazy"
+                alt="Kod Standup, showing project updates, unread summaries, and a timeline of completed work.">
+            </a>
+            <figcaption><span>Updates and next actions across your projects.</span><a href="assets/standup.png">Full size <span aria-hidden="true">↗</span></a></figcaption>
+          </figure>
+        </fieldset>
+
+        <div class="compatibility" aria-label="Supported terminals">
+          <span class="eyebrow">Run locally</span>
+          <span><img src="assets/claude.svg" alt="" width="18" height="18">Claude Code</span>
+          <span><img src="assets/openai.svg" alt="" width="18" height="18">Codex</span>
+          <span><span class="shell-mark" aria-hidden="true">›_</span>Shells</span>
+        </div>
       </div>
-      <div class="card">
-        <h3>Profiles</h3>
-        <p>Named accounts, isolated per CLI. Run two claude logins and pick one per
-        session.</p>
+    </section>
+
+    <section class="section shell workspace" id="what" aria-labelledby="workspace-heading">
+      <div class="section-intro">
+        <p class="eyebrow">Workspace</p>
+        <h2 id="workspace-heading">Keep the whole<br class="desktop-break"> session in view.</h2>
+        <p>Open the agent’s own terminal when you need to steer. A background process keeps sessions running when you close Kod.</p>
       </div>
-      <div class="card">
-        <h3>Recover</h3>
-        <p>Crashed sessions — and ones you started in a terminal and lost — come back
-        with their context.</p>
+      <dl class="features">
+        <div>
+          <dt>Native terminals</dt>
+          <dd>Use your CLI’s interface, keyboard controls, and scrollback. Paste files and screenshots into the session.</dd>
+        </div>
+        <div id="standup">
+          <dt>Cross-project Standup</dt>
+          <dd>See what changed since your last look, which sessions are blocked, and where a decision is waiting.</dd>
+        </div>
+        <div>
+          <dt>Account profiles</dt>
+          <dd>Choose a Claude Code or Codex account per session. Kod remembers that account when you resume.</dd>
+        </div>
+        <div>
+          <dt>Session recovery</dt>
+          <dd>Reopen crashed sessions or import past sessions from your terminal with their history.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="automation" id="limits" aria-labelledby="automation-heading">
+      <div class="shell section automation-inner">
+        <div class="section-intro">
+          <p class="eyebrow">Automation</p>
+          <h2 id="automation-heading">Pick up after a usage limit.</h2>
+          <p>Kod shows when a limit resets and can resume the session once it clears, even with the app closed.</p>
+          <p class="setting-path">Settings <span aria-hidden="true">›</span> Automation <span aria-hidden="true">›</span> Auto-continue on limit reset</p>
+        </div>
+        <div class="resume-table">
+          <p class="eyebrow">What Kod submits</p>
+          <dl>
+            <div><dt>Draft ready to send</dt><dd>Your draft</dd></div>
+            <div><dt>Codex Goal hit a limit</dt><dd><code>/goal resume</code></dd></div>
+            <div><dt>Other interrupted sessions</dt><dd><code>continue</code></dd></div>
+          </dl>
+          <p class="caption">Opt-in. Kod waits for the session to be quiet before submitting.</p>
+        </div>
       </div>
+    </section>
+
+    <section class="section shell remote" id="remote" aria-labelledby="remote-heading">
+      <div class="section-intro">
+        <p class="eyebrow">Kod Remote</p>
+        <h2 id="remote-heading">Your sessions on iPhone.</h2>
+        <p>See what needs you, inspect the live terminal, and answer prompts from your phone. Connect directly to your Mac over Wi-Fi or Tailscale.</p>
+        <div class="actions">
+          <a class="button button-outline" href="https://apps.apple.com/app/kod-remote/id6805673576">View on the App Store <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="support.html#pairing">Pairing guide <span aria-hidden="true">↗</span></a>
+        </div>
       </div>
-  </section>
+      <div class="phone-preview">
+        <img src="assets/remote-standup.png" width="1206" height="2622" loading="lazy" decoding="async"
+          alt="Kod Remote Standup on iPhone showing blocked work and sessions waiting for a decision.">
+        <img src="assets/remote-session.png" width="1206" height="2622" loading="lazy" decoding="async"
+          alt="Kod Remote showing a live Claude Code terminal with a command approval waiting for an answer.">
+      </div>
+    </section>
 
-  <section id="limits">
-    <h2>A usage limit shouldn't cost you the afternoon</h2>
-    <p class="sub">
-      Claude stops when you hit a session limit — usually while you're asleep. Kod knows
-      when the window reopens, says so on the blocked session, and picks the work back
-      up itself: <em>"Kod will resume it at 7:30pm."</em>
-    </p>
-    <p class="note" style="max-width:64ch">
-      It sends the draft the limit interrupted, or <code>continue</code>. Read from
-      claude's own record, never the terminal. Off by default — Settings → Automation.
-    </p>
-  </section>
+    <section class="install" id="install" aria-labelledby="install-heading">
+      <div class="shell section install-inner">
+        <div class="section-intro">
+          <p class="eyebrow">Install</p>
+          <h2 id="install-heading">Get Kod for Mac.</h2>
+          <p>Open the disk image and drag Kod into Applications. Install Claude Code or Codex separately to start a session.</p>
+          <div class="actions">
+            <a class="button button-primary" href="https://github.com/FelisAI/kod/releases/latest/download/Kod.dmg">Download Kod.dmg <span aria-hidden="true">↓</span></a>
+            <a class="text-link" href="https://github.com/FelisAI/kod/releases">All releases <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <div class="build">
+          <h3>Build from source</h3>
+          <pre><code><span aria-hidden="true">$ </span>git clone https://github.com/FelisAI/kod.git
+<span aria-hidden="true">$ </span>cd kod/app
+<span aria-hidden="true">$ </span>cargo run -p orchestrator-gui</code></pre>
+          <p class="caption">Requires <a href="https://rustup.rs/">rustup</a> and the Xcode Command Line Tools.</p>
+        </div>
+      </div>
+    </section>
+  </main>
 
-  <section id="next">
-    <h2>You shouldn't have to hold the project in your head <span class="soon">in progress</span></h2>
-    <p class="sub">
-      The last load, and by far the largest. Not what your agents are doing — what the
-      <em>project</em> is.
-    </p>
-    <p class="note" style="max-width:64ch">
-      Every project lives as a model in your head: what it is, what you decided, what
-      comes next. How many of those you can hold is the real ceiling. Kod is growing a
-      memory to <strong>put one down</strong> — so picking a project up after two weeks
-      is reading, not remembering.
-    </p>
-    <p class="note" style="max-width:64ch; margin-top:14px">
-      Both ship behind default-off flags today. Neither is finished.
-    </p>
-  </section>
-
-  <section id="install">
-    <h2>Install</h2>
-    <p class="sub">
-      Signed with a Developer ID and notarized by Apple, so it opens without a warning.
-    </p>
-    <pre><span class="c"># Kod.dmg — open it and drag Kod.app to Applications</span>
-<a href="https://github.com/FelisAI/kod/releases/latest/download/Kod.dmg">Download Kod.dmg</a>   <span class="c">·</span>   <a href="https://github.com/FelisAI/kod/releases">all releases</a></pre>
-    <p class="sub" style="margin-top:30px">Or build it yourself:</p>
-    <pre>git clone https://github.com/FelisAI/kod.git
-cd kod/app
-cargo run -p orchestrator-gui</pre>
-    <p class="note">
-      Requires macOS 13 or newer, a Rust toolchain via
-      <a href="https://rustup.rs">rustup</a> (the pinned version installs itself), and the
-      Xcode Command Line Tools. You'll also want
-      <a href="https://claude.com/claude-code">claude</a> and/or <code>codex</code> on your
-      <code>PATH</code> — Kod orchestrates them, so without at least one it has little to do.
-      The first build takes a few minutes; later ones are incremental.
-    </p>
-  </section>
-</div>
-
-<div class="wrap">
-  <footer>
-    <p class="kodkod">
-      Named after the kodkod (<em>Leopardus guigna</em>), the smallest wild cat in the
-      Americas. Small, quiet, always watching.
-    </p>
-    <div class="foot">
-      <span>© 2026 FelisAI</span>
-      <a href="https://github.com/FelisAI/kod">GitHub</a>
-      <a href="https://github.com/FelisAI/kod/blob/main/LICENSE">Apache-2.0</a>
-      <a href="https://github.com/FelisAI/kod/issues">Issues</a>
-      <a href="support.html">iPhone app support</a>
-      <a href="privacy.html">Privacy</a>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <a class="brand" href="/" aria-label="Kod home">
+        <img src="assets/kod-mark.png" alt="" width="26" height="26">Kod
+      </a>
+      <span class="caption">© 2026 Felis AI LLC</span>
+      <nav aria-label="Footer navigation">
+        <a href="https://github.com/FelisAI/kod">GitHub</a>
+        <a href="https://github.com/FelisAI/kod/blob/main/LICENSE">Apache-2.0</a>
+        <a href="https://github.com/FelisAI/kod/issues">Issues</a>
+        <a href="support.html">iPhone support</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
     </div>
   </footer>
-</div>
-
 </body>
 </html>

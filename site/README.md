@@ -1,7 +1,7 @@
 # kod.felisai.pro
 
-The marketing site. One self-contained `index.html` plus `assets/` — no build step,
-no bundler, no external requests at runtime (no font CDN, no analytics, no JS).
+The marketing site. Static HTML pages share a stylesheet in `assets/` and need no
+build step, bundler, font CDN, analytics, or JavaScript.
 That is deliberate: the page is small enough that a build pipeline would cost more
 than it saves, and a site with no third-party requests cannot break because someone
 else's CDN did.
@@ -51,12 +51,13 @@ so **re-capture them whenever the UI in shot changes**, and copy into both place
 cp app/assets/screenshots/*.png site/assets/
 ```
 
+The iPhone previews come from the real Kod Remote App Store simulator captures.
+
 ## What is intentionally not here
 
 - **No analytics.** Add it deliberately if you want it, knowing it is the first
   third-party request the page will make.
 - **No dark/light toggle.** Kod has no light theme; a light page wrapping five dark
   screenshots reads as broken rather than considered. Single-theme is a choice.
-- **No download link that works yet.** The button points at
-  `github.com/FelisAI/kod/releases`, which is empty until a release carries
-  `dist/Kod.dmg`. Nothing in the page needs editing when that lands.
+- **No hard-coded Mac release version.** Both download buttons use GitHub's
+  latest-release DMG URL. Kod Remote uses its public App Store listing.
